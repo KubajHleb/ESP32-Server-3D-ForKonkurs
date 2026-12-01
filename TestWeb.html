@@ -382,8 +382,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 // 6 фирменных неоновых цветов для узлов
 const PALETTE=['#22c55e','#38bdf8','#c084fc','#facc15','#fb7185','#f97316'];
-const isPreview = (location.protocol === 'file:');
-if(isPreview) $('#preview-badge').hidden = false;
+const isPreview = true;
 
 let R=[], G=[];
 let S={view:'summary',sel:'total',flt:'all',ef:'all',sortEco:false,
