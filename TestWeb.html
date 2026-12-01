@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ЭнергоПульс">
+<meta name="theme-color" content="#0b0d12">
+<title>ЭнергоПульс — Монитор телеметрии</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7z' fill='%2322c55e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#090b0f;--sf:#10131a;--sf2:#161a24;--bd:#232938;--bd2:#2e364a;
+  --tx:#eef2f7;--mu:#7d889e;--ac:#ff7a29;--acb:rgba(255,122,41,.14);
+  --ok:#22c55e;--cy:#38bdf8;--pu:#c084fc;--yl:#facc15;--rd:#fb7185;
+  --grid:rgba(148,163,184,.09);--led-off:#1b202c;
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#f2f4f8;--sf:#ffffff;--sf2:#f1f4f9;--bd:#dce2ec;--bd2:#c7d0df;
+  --tx:#0f172a;--mu:#64748b;--ac:#e05309;--acb:rgba(224,83,9,.1);
+  --ok:#16a34a;--cy:#0284c7;--pu:#9333ea;--yl:#ca8a04;--rd:#e11d48;
+  --grid:rgba(15,23,42,.07);--led-off:#e2e8f0;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit;max-width:100%}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Основная сетка */
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px;background:var(--sf);border-right:1px solid var(--bd);z-index:20}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 8px 16px;font-size:16px;font-weight:800;letter-spacing:-.02em}
+.brand-logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#22c55e,#38bdf8);display:grid;place-items:center;color:#05100a;box-shadow:0 0 16px rgba(34,197,94,.35)}
+.obj-tag{font-size:12px;color:var(--mu);padding:0 8px 14px;margin-top:-10px}
+nav{display:flex;flex-direction:column;gap:2px}
+.ng{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);padding:12px 10px 4px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--mu);text-decoration:none;font-weight:500;transition:.15s}
+nav a:hover{background:var(--sf2);color:var(--tx)}
+nav a[aria-current=page]{background:rgba(56,189,248,.13);color:var(--cy);font-weight:650;box-shadow:inset 2px 0 0 var(--cy)}
+.srv-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}
+.srv-foot b{color:var(--tx);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.srv-foot dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 8px}
+.srv-foot dd{margin:0;text-align:right;color:var(--tx);font-family:ui-monospace,Consolas,monospace}
+
+/* Рабочая область */
+main{padding:18px 24px 48px;min-width:0;width:100%}
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px;margin-bottom:4px}
+h1{margin:0;font-size:21px;font-weight:750;display:flex;align-items:center;gap:10px}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;background:var(--sf);border:1px solid var(--bd);border-radius:99px;padding:5px 12px}
+.pill.demo{border-color:rgba(250,204,21,.45);color:var(--yl)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.off{background:var(--rd);box-shadow:0 0 8px var(--rd)}
+.ib{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);cursor:pointer}.ib:hover{border-color:var(--bd2);background:var(--sf2)}
+
+/* Панели в стиле телеметрии TMOG */
+.view[hidden]{display:none}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:15px 16px;min-width:0;position:relative;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;letter-spacing:.01em}
+.ph .val{font-size:16px;font-weight:800;font-family:ui-monospace,Consolas,monospace}
+.sub{margin:0 0 12px;font-size:12.5px;color:var(--mu)}
+
+/* === СВОДКА (TMOG LAYOUT) === */
+.tmog-top{display:grid;grid-template-columns:230px minmax(0,1.55fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+
+/* Вертикальный неоновый LED-эквалайзер */
+.eq-grid{display:flex;align-items:flex-end;justify-content:space-around;gap:8px;height:218px;padding:6px 2px 2px}
+.eq-col{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0;height:100%}
+.eq-lbl{font-size:10.5px;font-weight:700;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.eq-bar{flex:1;width:100%;max-width:34px;display:flex;flex-direction:column-reverse;gap:3px;padding:4px;background:var(--bg);border:1px solid var(--bd);border-radius:7px}
+.eq-seg{flex:1;border-radius:2px;background:var(--led-off);transition:background .2s,box-shadow .2s}
+.eq-val{font-size:11px;font-weight:700;font-family:ui-monospace,Consolas,monospace;color:var(--tx)}
+
+/* Мульти-осциллограф с выключателями слоев */
+.layer-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.lchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--bd);background:var(--sf2);color:var(--mu);cursor:pointer;transition:.15s;user-select:none}
+.lchip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.lchip.act{color:var(--tx);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.lchip.act i{box-shadow:0 0 8px var(--c)}
+
+.scope{position:relative;height:185px;background-color:var(--bg);border:1px solid var(--bd);border-radius:8px;overflow:hidden;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:100% 25%,10% 100%}
+.scope svg{position:absolute;inset:0;width:100%;height:100%}
+.scope-y{position:absolute;left:7px;top:5px;bottom:5px;display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px;font-family:ui-monospace,Consolas,monospace;color:var(--mu);pointer-events:none}
+.scope-ft{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mu);margin-top:6px;font-family:ui-monospace,Consolas,monospace}
+
+/* Таблица Топ потребителей */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;color:var(--mu);font-weight:600;font-size:11px;padding:0 6px 7px;border-bottom:1px solid var(--bd)}
+.tbl td{padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .num{text-align:right;font-family:ui-monospace,Consolas,monospace;font-weight:650}
+.tbl .rn{display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer}.tbl .rn:hover{color:var(--cy)}
+
+/* Широкая средняя панель (как Memory Utilization) */
+.mid-scope{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:stretch}
+.mid-scope .scope{height:128px}
+
+/* Нижняя полоса 4 карточек железа с горизонтальными LED сегментами */
+.hw-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.hw-card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.hw-card.c-g{border-color:rgba(34,197,94,.3);background:linear-gradient(180deg,rgba(34,197,94,.06),var(--sf))}
+.hw-card.c-c{border-color:rgba(56,189,248,.3);background:linear-gradient(180deg,rgba(56,189,248,.06),var(--sf))}
+.hw-card.c-y{border-color:rgba(250,204,21,.3);background:linear-gradient(180deg,rgba(250,204,21,.06),var(--sf))}
+.hw-card.c-o{border-color:rgba(255,122,41,.3);background:linear-gradient(180deg,rgba(255,122,41,.06),var(--sf))}
+.hw-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}
+.hw-meta{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hled{display:grid;grid-template-columns:repeat(24,1fr);gap:2.5px;height:14px;padding:2px;background:var(--bg);border-radius:4px;border:1px solid var(--bd)}
+.hled i{border-radius:1.5px;background:var(--led-off);display:block}
+
+/* === ВКЛАДКА «МОНИТОРИНГ» (ДИСПЕТЧЕР ЗАДАЧ WINDOWS — PERFORMANCE) === */
+.tm-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+.tm-list{display:flex;flex-direction:column;gap:8px}
+.tm-item{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:10px;background:var(--sf);border:1px solid var(--bd);cursor:pointer;transition:.15s}
+.tm-item:hover{background:var(--sf2)}
+.tm-item.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--sf));box-shadow:0 0 18px color-mix(in srgb,var(--c) 15%,transparent)}
+.spark{height:44px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.spark svg{width:100%;height:100%;display:block}
+.tm-info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-info span{display:block;font-size:12px;color:var(--mu);font-family:ui-monospace,Consolas,monospace}
+.tm-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.tk{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:10px 12px}
+.tk span{display:block;font-size:11.5px;color:var(--mu)}
+.tk b{display:block;font-size:20px;font-weight:800;font-family:ui-monospace,Consolas,monospace;margin-top:2px}
+
+/* === ОСТАЛЬНЫЕ ВКЛАДКИ (ИСТОРИЯ, УЗЛЫ, СОБЫТИЯ, НАСТРОЙКИ) === */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--cy);background:var(--cy);color:#06121c;border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+.btn.sec{background:var(--sf2);color:var(--tx);border-color:var(--bd)}.btn.sec:hover{border-color:var(--bd2)}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;color:var(--mu);font-size:12.5px;font-weight:600}
+.seg button+button{border-left:1px solid var(--bd)}
+.seg button[aria-pressed=true]{background:var(--cy);color:#06121c}
+
+.plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
+.y{display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;color:var(--mu);text-align:right;height:230px;font-family:ui-monospace,Consolas,monospace}
+.bars{display:flex;align-items:flex-end;gap:4px;height:230px;border-bottom:1px solid var(--bd);background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 25%}
+.bar{flex:1;border-radius:3px 3px 0 0;min-height:2px;opacity:.85;transition:height .25s}.bar:hover{opacity:1}
+.xl{display:flex;gap:4px;grid-column:2;margin-top:6px;font-size:11px;color:var(--mu);font-family:ui-monospace,Consolas,monospace}.xl span{flex:1}
+
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+.two.eq{grid-template-columns:1fr 1fr}
+.nrow{display:grid;grid-template-columns:16px 135px minmax(0,1fr) 125px 110px 80px 96px;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.nrow:last-child{border-bottom:0}.nrow.hd{font-size:11.5px;color:var(--mu);padding-top:0;font-weight:700}
+input,select{border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:7px 10px;min-width:0}
+.swatches{display:flex;gap:4px;align-items:center}
+.sw{width:15px;height:15px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .12s}.sw:hover{transform:scale(1.2)}.sw.on{border-color:#fff;box-shadow:0 0 8px var(--c)}
+.del-b{border:1px solid var(--bd);background:var(--bg);color:var(--mu);border-radius:7px;width:28px;height:28px;cursor:pointer;font-weight:700}.del-b:hover{border-color:var(--rd);color:var(--rd)}
+.pair-box{margin-bottom:12px;padding:12px;border:1.5px dashed var(--cy);border-radius:10px;background:rgba(56,189,248,.08)}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) 185px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--bd)}
+.fl:last-of-type{border-bottom:0}.fl small{display:block;font-size:11.5px;color:var(--mu)}
+.qr-wrap{display:flex;gap:16px;align-items:center;padding:12px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;margin-top:12px}
+.qr-box{width:142px;height:142px;background:#fff;padding:10px;border-radius:8px;flex:none}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}.kv:last-child{border-bottom:0}.kv span{color:var(--mu)}.kv b{font-family:ui-monospace,Consolas,monospace;text-align:right}
+.ev{display:grid;grid-template-columns:95px 110px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:13px;align-items:baseline}
+.ev time{color:var(--mu);font-family:ui-monospace,Consolas,monospace;font-size:12px}.tg{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);justify-self:start}.tg.w{border-color:var(--ac);color:var(--ac)}
+
+/* Адаптив */
+@media(max-width:1180px){.tmog-top{grid-template-columns:210px minmax(0,1fr)}.tmog-top>.panel:last-child{grid-column:1/-1}.hw-strip{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:960px){.tm-layout,.two,.two.eq{grid-template-columns:1fr}.tm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.tm-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:740px){
+  .app{display:block}.side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--sf) 94%,transparent);backdrop-filter:blur(12px);border-right:0;border-top:1px solid var(--bd)}
+  .brand,.obj-tag,.ng,.srv-foot{display:none}
+  nav{flex-direction:row;width:100%;overflow-x:auto;gap:2px}nav a{flex:1 0 62px;flex-direction:column;gap:3px;font-size:10.5px;padding:6px 2px;text-align:center}
+  main{padding:10px 12px 84px}.tmog-top{grid-template-columns:1fr}.hw-strip{grid-template-columns:1fr}.mid-scope{grid-template-columns:1fr}.mid-scope .eq-col{display:none}
+  .nrow.hd{display:none}.nrow{grid-template-columns:16px minmax(0,1fr) auto;padding:12px;margin-bottom:8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+  .nrow input,.nrow select,.nrow .swatches{grid-column:1/-1;width:100%}.fl{grid-template-columns:1fr}.qr-wrap{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+<symbol id="act" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-3"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+</svg>
+
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-logo"><svg class="i" style="stroke-width:2.4"><use href="#bolt"/></svg></div>ЭнергоПульс</div>
+  <div class="obj-tag" id="obj-lbl">Квартира · ESP32-S3</div>
+  <nav>
+    <span class="ng">Телеметрия</span>
+    <a href="#summary" data-v="summary"><svg class="i"><use href="#grid"/></svg>Сводка</a>
+    <a href="#perf" data-v="perf"><svg class="i"><use href="#act"/></svg>Мониторинг</a>
+    <a href="#history" data-v="history"><svg class="i"><use href="#chart"/></svg>История</a>
+    <span class="ng">Управление</span>
+    <a href="#nodes" data-v="nodes"><svg class="i"><use href="#chip"/></svg>Узлы и Пеленг</a>
+    <a href="#events" data-v="events"><svg class="i"><use href="#bell"/></svg>События</a>
+    <a href="#settings" data-v="settings"><svg class="i"><use href="#set"/></svg>Сервер и Сеть</a>
+  </nav>
+  <div class="srv-foot">
+    <b><i class="dot on" id="foot-dot"></i>Главный Сервер</b>
+    <dl>
+      <dt>Аптайм</dt><dd id="f-up">0 ч 0 мин</dd>
+      <dt>Канал</dt><dd id="f-ch">CH 1</dd>
+      <dt>Чип</dt><dd id="f-t">36.5 °C</dd>
+      <dt>MicroSD</dt><dd id="f-sd">21 МБ</dd>
+    </dl>
+  </div>
+</aside>
+
+<main>
+<header class="top">
+  <h1 id="ttl">Сводка телеметрии</h1>
+  <div class="tools">
+    <span class="pill demo" id="preview-badge" hidden>⚡ Локальный предпросмотр (HTML)</span>
+    <span class="pill"><i class="dot on" id="s-dot"></i><span id="upd" class="mono">В сети · 00:00:00</span></span>
+    <button class="ib" id="th" title="Сменить тему"><svg class="i"><use id="thi" href="#sun"/></svg></button>
+  </div>
+</header>
+
+<!-- ==================== 1. СВОДКА (В СТИЛЕ TMOG) ==================== -->
+<section class="view" id="v-summary">
+  <div class="tmog-top">
+    <!-- Вертикальный неоновый LED-эквалайзер -->
+    <div class="panel">
+      <div class="ph"><h2>Эквалайзер</h2><span class="mono" style="font-size:11.5px;color:var(--mu)">% ПОРОГА</span></div>
+      <div class="eq-grid" id="eq-grid"></div>
+    </div>
+
+    <!-- Главный мульти-осциллограф с переключателями линий -->
+    <div class="panel">
+      <div class="ph">
+        <h2>Осциллограф узлов (Real-Time)</h2>
+        <span class="val" id="sum-watts" style="color:var(--ok)">0 Вт</span>
+      </div>
+      <div class="layer-bar" id="layer-bar"></div>
+      <div class="scope">
+        <svg id="multi-svg" viewBox="0 0 600 185" preserveAspectRatio="none"></svg>
+        <div class="scope-y" id="multi-y"><span>1000 Вт</span><span>500 Вт</span><span>0 Вт</span></div>
+      </div>
+      <div class="scope-ft"><span>2 мин назад</span><span id="scope-info">Кликайте на цветные плашки сверху, чтобы скрывать/показывать линии</span><span>сейчас</span></div>
+    </div>
+
+    <!-- Таблица Топ потребителей (как Top CPU processes) -->
+    <div class="panel">
+      <div class="ph">
+        <h2 id="top-hdr">Топ потребителей</h2>
+        <button class="btn sec" id="sort-btn" style="padding:3px 9px;font-size:11.5px">🏆 Экономные</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Комната</th><th class="num">Вт</th><th class="num">А</th><th class="num">Доля</th></tr></thead>
+        <tbody id="top-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Средняя широкая панель (как Memory Utilization) -->
+  <div class="panel">
+    <div class="ph">
+      <h2>Суммарная нагрузка сети</h2>
+      <div class="mono" style="font-size:13.5px;font-weight:700" id="tot-meta">0 Вт · 0,00 А · 0,00 руб/ч</div>
+    </div>
+    <div class="mid-scope">
+      <div class="eq-col" style="height:128px"><div class="eq-bar" id="tot-vbar"></div></div>
+      <div>
+        <div class="scope">
+          <svg id="tot-svg" viewBox="0 0 800 128" preserveAspectRatio="none"></svg>
+          <div class="scope-y" id="tot-y"><span>500 Вт</span><span>0 Вт</span></div>
+        </div>
+        <div class="scope-ft"><span id="tot-min">Мин: 0 Вт</span><span id="tot-avg">Среднее: 0 Вт</span><span id="tot-pk">Пик сеанса: 0 Вт</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижняя полоса 4 карточек железа с горизонтальными LED сегментами -->
+  <div class="hw-strip" id="hw-strip"></div>
+</section>
+
+<!-- ==================== 2. МОНИТОРИНГ (ДИСПЕТЧЕР ЗАДАЧ WINDOWS) ==================== -->
+<section class="view" id="v-perf" hidden>
+  <div class="tm-layout">
+    <div class="tm-list" id="tm-list"></div>
+    <div class="panel" id="tm-detail"></div>
+  </div>
+</section>
+
+<!-- ==================== 3. ИСТОРИЯ ==================== -->
+<section class="view" id="v-history" hidden>
+  <div class="panel">
+    <div class="ph">
+      <div><h2>Почасовая история (кВт·ч по часам RTC DS3231)</h2><p class="sub" style="margin:2px 0 0">Выберите отдельный узел или всю сеть</p></div>
+      <select id="hist-flt"></select>
+    </div>
+    <div class="plot">
+      <div class="y" id="hy"></div><div class="bars" id="hbars"></div><div class="xl" id="hxl"></div>
+    </div>
+    <div class="tm-kpis" id="hstats" style="grid-template-columns:repeat(3,1fr)"></div>
+  </div>
+</section>
+
+<!-- ==================== 4. УЗЛЫ И ПЕЛЕНГОВАНИЕ ==================== -->
+<section class="view" id="v-nodes" hidden>
+  <div class="two">
+    <div class="panel">
+      <div class="ph">
+        <div><h2>Привязанные узлы и цвета линий</h2><p class="sub" style="margin:2px 0 0">Меняйте имена комнат, группы и цвет отображения на осциллографе</p></div>
+        <button class="btn ac" id="pair-btn"><svg class="i"><use href="#wifi"/></svg>Пеленгование</button>
+      </div>
+      <div id="pair-box" class="pair-box" hidden></div>
+      <div id="nl"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Группы (Этажи / Секции)</h2></div>
+      <div id="gl"></div>
+      <form id="gf" style="display:flex;gap:8px;margin-top:12px"><input id="gn" placeholder="Новая группа" maxlength="24" style="flex:1"><button class="btn" type="submit">+ Добавить</button></form>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 5. СОБЫТИЯ ==================== -->
+<section class="view" id="v-events" hidden>
+  <div class="panel">
+    <div class="ph">
+      <h2>Журнал событий системы</h2>
+      <div class="seg" id="ef"><button data-f="all" aria-pressed="true">Все</button><button data-f="w">Тревоги</button><button data-f="i">Инфо</button></div>
+    </div>
+    <div id="el"></div>
+  </div>
+</section>
+
+<!-- ==================== 6. СЕРВЕР И НАСТРОЙКИ (С РЕАЛЬНЫМ QR-КОДОМ!) ==================== -->
+<section class="view" id="v-settings" hidden>
+  <div class="two eq">
+    <div class="panel">
+      <div class="ph"><h2>Состояние и Параметры</h2><button class="btn sec" id="sync-rtc">🕒 Синхронизировать RTC</button></div>
+      <div id="sv-kv" style="margin-bottom:14px"></div>
+      <div class="fl"><label>Объект<small>Имя в боковой панели</small></label><input id="so"></div>
+      <div class="fl"><label>Тариф (руб / кВт·ч)<small>Расчёт стоимости энергии</small></label><input id="st" type="number" step="0.01"></div>
+      <div class="fl"><label>Порог перегрузки (Вт)<small>Красная зона на эквалайзере</small></label><input id="sh" type="number" step="100"></div>
+      <div class="fl"><label>Лимит на месяц (кВт·ч)<small>Прогресс на карточке бюджета</small></label><input id="sl" type="number" step="10"></div>
+      <div class="fl"><label>Пинг узлов (сек)<small>Интервал планового опроса</small></label><select id="si"><option value="2">2 с</option><option value="3">3 с</option><option value="5">5 с</option><option value="10">10 с</option></select></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" id="save-cfg" style="flex:1">Сохранить параметры</button>
+        <button class="btn sec" id="dl-csv">📥 Скачать .CSV</button>
+        <button class="btn sec" id="reset-all">🗑 Сбросить базу</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><h2>Беспроводная сеть и Настоящий QR-код</h2></div>
+      <div class="fl"><label>Домашний роутер (SSID)<small>Для входа по http://energo.local</small></label><input id="st-ssid" placeholder="Имя домашнего Wi-Fi"></div>
+      <div class="fl"><label>Пароль роутера<small>Пусто = автономный режим</small></label><input id="st-pass" type="password" placeholder="Пароль Wi-Fi"></div>
+      <div class="fl"><label>Своя точка доступа (AP)<small>Резервная сеть сервера</small></label><input id="ssid"></div>
+      <div class="fl"><label>Пароль точки доступа<small>Минимум 8 символов (WPA2)</small></label><input id="pass"></div>
+      <div style="margin-top:10px"><button class="btn ac" id="save-wifi" style="width:100%">Применить настройки Wi-Fi</button></div>
+
+      <div class="qr-wrap">
+        <div class="qr-box" id="qr-svg"></div>
+        <div>
+          <b style="display:block;margin-bottom:4px;color:var(--ok)">📷 Реальный QR-код Wi-Fi (ISO/IEC 18004)</b>
+          <span style="font-size:12.5px;color:var(--mu);display:block">Наведите камеру смартфона прямо сейчас — телефон распознает сеть <b id="qr-lbl" style="color:var(--tx)"></b> и предложит подключиться!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=(n,d=0)=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// 6 фирменных неоновых цветов для узлов
+const PALETTE=['#22c55e','#38bdf8','#c084fc','#facc15','#fb7185','#f97316'];
+const isPreview = (location.protocol === 'file:');
+if(isPreview) $('#preview-badge').hidden = false;
+
+let R=[], G=[];
+let S={view:'summary',sel:'total',flt:'all',ef:'all',sortEco:false,
+  tar:0.30,int:2,thr:1800,lim:720,obj:'Квартира',ssid:'SmartEnergy_Hub',pass:'12345678',
+  st_ssid:'Home_WiFi',st_ip:'192.168.1.45',ch:1,rtc:'19.11.2026 16:30:00',temp:36.2,up:'1 ч 24 мин',sd_ok:true,sd_used:21,sd_tot:1881};
+
+// Слои видимости на главном мульти-осциллографе и пользовательские цвета узлов
+let visibleLayers = { total: true };
+let nodeColors = {};
+try { nodeColors = JSON.parse(localStorage.getItem('ep-colors') || '{}'); } catch(e) {}
+const getColor = (node, idx) => nodeColors[node.mac] || PALETTE[idx % PALETTE.length];
+const setColor = (mac, c) => { nodeColors[mac] = c; try { localStorage.setItem('ep-colors', JSON.stringify(nodeColors)); } catch(e) {} };
+
+// Живые буферы истории (60 последних точек) для мульти-графика, спарклайнов и температуры
+const HIST_LEN = 60;
+let totHist = Array(HIST_LEN).fill(0);
+let tempHist = Array(HIST_LEN).fill(36.0);
+let nodeHist = {}; // mac -> Array(60)
+let sessionPeak = {}; // key -> max W
+
+let E = [
+  ['16:28:04','i','Сервер','Система телеметрии запущена. Watchdog и ESP-NOW активны.'],
+  ['16:29:15','i','Пеленг','Узлы синхронизированы по 9-байтному адресному протоколу.']
+];
+
+// Демо-данные ТОЛЬКО для локального предпросмотра HTML на компьютере (на ESP32 не используются)
+if (isPreview) {
+  G = ['Общая зона', 'Спальни'];
+  R = [
+    {id:1,n:'Кухня',g:0,mac:'A4:CF:12:88:3B:01',on:1,alive:true,w:680,kwh:1.42,rssi:-46,up:'2 ч 15 мин',hr:Array.from({length:24},(_,h)=>h>6&&h<22?(0.15+Math.abs(Math.sin(h))*0.45):0.04)},
+    {id:2,n:'Рабочий стол',g:0,mac:'A4:CF:12:88:3B:02',on:1,alive:true,w:240,kwh:0.86,rssi:-54,up:'2 ч 15 мин',hr:Array.from({length:24},(_,h)=>h>9&&h<23?(0.12+Math.abs(Math.cos(h))*0.18):0.02)},
+    {id:3,n:'Спальня',g:1,mac:'A4:CF:12:88:3B:03',on:1,alive:true,w:45,kwh:0.31,rssi:-61,up:'1 ч 40 мин',hr:Array.from({length:24},(_,h)=>h>18||h<8?0.09:0.02)}
+  ];
+  R.forEach(r => {
+    visibleLayers[r.mac] = true;
+    nodeHist[r.mac] = Array.from({length:HIST_LEN}, (_,i)=> Math.max(0, r.w * (0.75 + 0.25*Math.sin(i*0.2 + r.id))));
+  });
+  totHist = Array.from({length:HIST_LEN}, (_,i)=> R.reduce((s,r)=> s + nodeHist[r.mac][i], 0));
+}
+
+// Плавные часы 1с
+let clockDate = new Date();
+setInterval(() => {
+  clockDate = new Date(clockDate.getTime() + 1000);
+  const pad = n => String(n).padStart(2,'0');
+  S.rtc = `${pad(clockDate.getDate())}.${pad(clockDate.getMonth()+1)}.${clockDate.getFullYear()} ${pad(clockDate.getHours())}:${pad(clockDate.getMinutes())}:${pad(clockDate.getSeconds())}`;
+  $('#upd').textContent = 'В сети · ' + S.rtc.split(' ').pop();
+}, 1000);
+
+// ================= ХЕЛПЕРЫ ДЛЯ LED-СЕГМЕНТОВ И SVG-ГРАФИКОВ =================
+function renderVerticalLED(pct, baseColor, segs=18) {
+  const lit = Math.round(Math.max(0, Math.min(1, pct)) * segs);
+  let html = '';
+  for (let i = 0; i < segs; i++) {
+    let c = 'var(--led-off)', sh = 'none';
+    if (i < lit) {
+      const ratio = i / segs;
+      c = ratio > 0.82 ? '#fb7185' : (ratio > 0.62 ? '#facc15' : baseColor);
+      sh = `0 0 6px ${c}`;
+    }
+    html += `<div class="eq-seg" style="background:${c};box-shadow:${sh}"></div>`;
+  }
+  return html;
+}
+
+function renderHorizontalLED(pct, baseColor, segs=24) {
+  const lit = Math.round(Math.max(0, Math.min(1, pct)) * segs);
+  let html = '';
+  for (let i = 0; i < segs; i++) {
+    const on = i < lit;
+    html += `<i style="${on ? `background:${baseColor};box-shadow:0 0 5px ${baseColor}` : ''}"></i>`;
+  }
+  return html;
+}
+
+function makeSparkSVG(arr, color, maxVal) {
+  const mx = Math.max(maxVal || 10, ...arr) * 1.15;
+  const pts = arr.map((v, i) => `${(i / (arr.length - 1)) * 100},${44 - (v / mx) * 40}`).join(' ');
+  return `<svg viewBox="0 0 100 44" preserveAspectRatio="none">
+    <polygon points="0,44 ${pts} 100,44" fill="${color}" fill-opacity="0.16"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
+const totalW = () => R.reduce((s, r) => s + (r.on && r.alive ? r.w : 0), 0);
+const sumKwh = () => R.reduce((s, r) => s + (r.kwh || 0), 0);
+
+// ================= 1. ОТРИСОВКА СВОДКИ (TMOG) =================
+function renderSummary() {
+  const T = totalW();
+  const act = R.filter(r => r.on && r.alive);
+  $('#sum-watts').textContent = f(T) + ' Вт';
+
+  // 1) Вертикальный LED-эквалайзер (Узлы + Температура сервера)
+  let eqHtml = '';
+  R.forEach((r, idx) => {
+    const col = getColor(r, idx);
+    const pct = (r.on && r.alive) ? (r.w / S.thr) : 0;
+    eqHtml += `<div class="eq-col" onclick="openNodePerf('${r.mac}')" style="cursor:pointer" title="Открыть мониторинг: ${esc(r.n)}">
+      <div class="eq-lbl" style="color:${col}">${esc(r.n)}</div>
+      <div class="eq-bar">${renderVerticalLED(pct, col, 18)}</div>
+      <div class="eq-val">${r.on && r.alive ? f(r.w)+'Вт' : '—'}</div>
+    </div>`;
+  });
+  // Столбик температуры чипа ESP32-S3
+  const tPct = Math.max(0, Math.min(1, (S.temp - 20) / 60));
+  eqHtml += `<div class="eq-col" onclick="openNodePerf('server')" style="cursor:pointer" title="Мониторинг сервера">
+    <div class="eq-lbl" style="color:var(--yl)">Temp</div>
+    <div class="eq-bar">${renderVerticalLED(tPct, '#facc15', 18)}</div>
+    <div class="eq-val">${f(S.temp,1)}°</div>
+  </div>`;
+  $('#eq-grid').innerHTML = eqHtml;
+
+  // 2) Переключатели слоев на главном мульти-осциллографе
+  let chips = `<button class="lchip${visibleLayers.total ? ' act' : ''}" style="--c:var(--ac)" data-layer="total"><i style="background:var(--ac)"></i>Суммарно</button>`;
+  R.forEach((r, idx) => {
+    if (visibleLayers[r.mac] === undefined) visibleLayers[r.mac] = true;
+    const col = getColor(r, idx);
+    chips += `<button class="lchip${visibleLayers[r.mac] ? ' act' : ''}" style="--c:${col}" data-layer="${r.mac}"><i style="background:${col}"></i>${esc(r.n)}</button>`;
+  });
+  $('#layer-bar').innerHTML = chips;
+
+  // Отрисовка многоцветного SVG осциллографа
+  let maxScope = 100;
+  if (visibleLayers.total) maxScope = Math.max(maxScope, ...totHist);
+  R.forEach(r => { if (visibleLayers[r.mac] && nodeHist[r.mac]) maxScope = Math.max(maxScope, ...nodeHist[r.mac]); });
+  maxScope = Math.ceil(maxScope * 1.15 / 10) * 10;
+
+  let svg = '';
+  if (visibleLayers.total) {
+    const pts = totHist.map((v, i) => `${(i / (HIST_LEN - 1)) * 600},${185 - (v / maxScope) * 175}`).join(' ');
+    svg += `<polygon points="0,185 ${pts} 600,185" fill="#ff7a29" fill-opacity="0.11"/>
+            <polyline points="${pts}" fill="none" stroke="#ff7a29" stroke-width="2.4" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(255,122,41,.6))"/>`;
+  }
+  R.forEach((r, idx) => {
+    if (!visibleLayers[r.mac] || !nodeHist[r.mac]) return;
+    const col = getColor(r, idx);
+    const pts = nodeHist[r.mac].map((v, i) => `${(i / (HIST_LEN - 1)) * 600},${185 - (v / maxScope) * 175}`).join(' ');
+    svg += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px ${col})"/>`;
+  });
+  $('#multi-svg').innerHTML = svg;
+  $('#multi-y').innerHTML = `<span>${f(maxScope)} Вт</span><span>${f(maxScope/2)} Вт</span><span>0 Вт</span>`;
+
+  // 3) Таблица Топ потребителей / Экономные
+  const sorted = [...R].sort((a, b) => S.sortEco ? (a.w - b.w) : (b.w - a.w));
+  $('#top-hdr').textContent = S.sortEco ? '🏆 Самые экономные' : 'Топ потребителей';
+  $('#sort-btn').textContent = S.sortEco ? '🔥 По нагрузке' : '🏆 Экономные';
+  $('#top-tbody').innerHTML = sorted.length ? sorted.map(r => {
+    const idx = R.indexOf(r), col = getColor(r, idx);
+    const isOk = r.on && r.alive;
+    const pct = T > 0 && isOk ? (r.w / T * 100) : 0;
+    return `<tr>
+      <td><div class="rn" onclick="openNodePerf('${r.mac}')"><i class="dot" style="background:${col};box-shadow:0 0 6px ${col}"></i>${esc(r.n)}</div></td>
+      <td class="num" style="color:${isOk ? col : 'var(--mu)'}">${isOk ? f(r.w) : '—'}</td>
+      <td class="num" style="color:var(--mu)">${isOk ? f(r.w/220,2) : '—'}</td>
+      <td class="num">${f(pct)}%</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="4" style="color:var(--mu);text-align:center;padding:24px">Нет привязанных узлов</td></tr>`;
+
+  // 4) Широкая средняя панель суммарной сети
+  const totMx = Math.max(100, ...totHist) * 1.15;
+  const tPts = totHist.map((v, i) => `${(i / (HIST_LEN - 1)) * 800},${128 - (v / totMx) * 118}`).join(' ');
+  $('#tot-svg').innerHTML = `<polygon points="0,128 ${tPts} 800,128" fill="#c084fc" fill-opacity="0.18"/>
+    <polyline points="${tPts}" fill="none" stroke="#c084fc" stroke-width="2.5" style="filter:drop-shadow(0 0 6px rgba(192,132,252,.75))"/>`;
+  $('#tot-y').innerHTML = `<span>${f(totMx)} Вт</span><span>0 Вт</span>`;
+  $('#tot-vbar').innerHTML = renderVerticalLED(T / Math.max(S.thr, 1), '#c084fc', 12);
+  const avgT = totHist.reduce((a,b)=>a+b,0) / totHist.length;
+  sessionPeak.total = Math.max(sessionPeak.total || 0, T);
+  $('#tot-meta').innerHTML = `<span style="color:var(--pu)">${f(T)} Вт</span> · ${f(T/220,2)} А · ${f((T/1000)*S.tar,2)} руб/ч`;
+  $('#tot-min').textContent = 'Мин: ' + f(Math.min(...totHist)) + ' Вт';
+  $('#tot-avg').textContent = 'Среднее: ' + f(avgT) + ' Вт';
+  $('#tot-pk').textContent = 'Пик сеанса: ' + f(sessionPeak.total) + ' Вт';
+
+  // 5) Нижняя полоса 4 карточек железа
+  const kwh = sumKwh(), limPct = kwh / (S.lim || 720);
+  const avgRssi = act.length ? Math.round(act.reduce((s,r)=>s+r.rssi,0)/act.length) : -90;
+  const sigPct = Math.max(0, Math.min(1, (avgRssi + 95) / 55));
+  const sdPct = S.sd_tot > 0 ? (S.sd_used / S.sd_tot) : 0.05;
+
+  $('#hw-strip').innerHTML = `
+    <div class="hw-card c-g">
+      <div class="hw-top"><span>⚡ Энергия и Лимит</span><span class="mono" style="color:var(--ok)">${f(kwh,2)} кВт·ч</span></div>
+      <div class="hw-meta">Лимит: ${f(limPct*100,1)}% из ${f(S.lim)} кВт·ч · ≈ ${f(kwh*S.tar,2)} руб.</div>
+      <div class="hled">${renderHorizontalLED(limPct, '#22c55e')}</div>
+    </div>
+    <div class="hw-card c-c">
+      <div class="hw-top"><span>📡 Радиосеть ESP-NOW</span><span class="mono" style="color:var(--cy)">${act.length}/${R.length} узлов</span></div>
+      <div class="hw-meta">Канал ${S.ch} · Пинг ${S.int} с · Средний сигнал ${act.length ? avgRssi+' дБм' : '—'}</div>
+      <div class="hled">${renderHorizontalLED(sigPct, '#38bdf8')}</div>
+    </div>
+    <div class="hw-card c-y">
+      <div class="hw-top"><span>💾 Накопитель MicroSD</span><span class="mono" style="color:var(--yl)">${S.sd_ok ? f(S.sd_used)+' МБ' : 'NVS'}</span></div>
+      <div class="hw-meta">${S.sd_ok ? `FAT32 · Всего ${f(S.sd_tot)} МБ · /energy_log.csv` : 'Карта не вставлена (внутр. память 16 МБ)'}</div>
+      <div class="hled">${renderHorizontalLED(Math.max(0.06, sdPct), '#facc15')}</div>
+    </div>
+    <div class="hw-card c-o">
+      <div class="hw-top"><span>🌡️ Термоконтроль</span><span class="mono" style="color:var(--ac)">${f(S.temp,1)} °C</span></div>
+      <div class="hw-meta">ESP32-S3 N16R8 · Кулер 3010 (5V) активен</div>
+      <div class="hled">${renderHorizontalLED(tPct, '#ff7a29')}</div>
+    </div>`;
+}
+
+$('#layer-bar').addEventListener('click', e => {
+  const b = e.target.closest('[data-layer]'); if (!b) return;
+  const k = b.dataset.layer;
+  visibleLayers[k] = !visibleLayers[k];
+  renderSummary();
+});
+$('#sort-btn').addEventListener('click', () => { S.sortEco = !S.sortEco; renderSummary(); });
+
+window.openNodePerf = (key) => { S.sel = key; location.hash = 'perf'; S.view = 'perf'; show(); };
+
+// ================= 2. МОНИТОРИНГ (ДИСПЕТЧЕР ЗАДАЧ WINDOWS) =================
+function renderPerf() {
+  const T = totalW();
+  let listHtml = `<div class="tm-item${S.sel==='total'?' sel':''}" style="--c:var(--ac)" data-sel="total">
+    <div class="spark">${makeSparkSVG(totHist, '#ff7a29', 100)}</div>
+    <div class="tm-info"><b>Вся сеть (Сумма)</b><span>${f(T)} Вт · ${f(T/220,2)} А</span></div>
+  </div>`;
+
+  R.forEach((r, idx) => {
+    const col = getColor(r, idx);
+    const arr = nodeHist[r.mac] || Array(HIST_LEN).fill(0);
+    listHtml += `<div class="tm-item${S.sel===r.mac?' sel':''}" style="--c:${col}" data-sel="${r.mac}">
+      <div class="spark">${makeSparkSVG(arr, col, 60)}</div>
+      <div class="tm-info"><b>${esc(r.n)}</b><span style="color:${r.on&&r.alive?col:'var(--rd)'}">${r.on&&r.alive ? f(r.w)+' Вт' : (r.on?'Нет связи':'Откл.')}</span></div>
+    </div>`;
+  });
+
+  listHtml += `<div class="tm-item${S.sel==='server'?' sel':''}" style="--c:var(--yl)" data-sel="server">
+    <div class="spark">${makeSparkSVG(tempHist, '#facc15', 80)}</div>
+    <div class="tm-info"><b>Главный Сервер</b><span>${f(S.temp,1)} °C · ${S.up}</span></div>
+  </div>`;
+  $('#tm-list').innerHTML = listHtml;
+
+  // Детальная панель справа
+  if (S.sel === 'server') {
+    const pts = tempHist.map((v,i)=>`${(i/(HIST_LEN-1))*600},${185-((v-15)/65)*175}`).join(' ');
+    $('#tm-detail').innerHTML = `
+      <div class="ph"><h2>🌡️ Главный Сервер (ESP32-S3 N16R8)</h2><span class="val" style="color:var(--yl)">${f(S.temp,1)} °C</span></div>
+      <p class="sub">Мониторинг температуры кристалла процессора и подсистем</p>
+      <div class="scope"><svg viewBox="0 0 600 185" preserveAspectRatio="none">
+        <polygon points="0,185 ${pts} 600,185" fill="#facc15" fill-opacity="0.14"/>
+        <polyline points="${pts}" fill="none" stroke="#facc15" stroke-width="2.5" style="filter:drop-shadow(0 0 6px #facc15)"/>
+      </svg><div class="scope-y"><span>80 °C</span><span>48 °C</span><span>15 °C</span></div></div>
+      <div class="tm-kpis">
+        <div class="tk"><span>Непрерывная работа</span><b>${S.up}</b></div>
+        <div class="tk"><span>Точное время RTC</span><b style="font-size:15px">${S.rtc.split(' ').pop()}</b></div>
+        <div class="tk"><span>Радиоканал Wi-Fi</span><b>CH ${S.ch}</b></div>
+        <div class="tk"><span>Память MicroSD</span><b>${S.sd_used} МБ</b></div>
+      </div>`;
+    return;
+  }
+
+  let title = 'Вся сеть (Суммарная нагрузка)', col = '#ff7a29', arr = totHist, curW = T, kwh = sumKwh(), extra = `Активно узлов: ${R.filter(r=>r.on&&r.alive).length} из ${R.length}`;
+  let nodeObj = null;
+  if (S.sel !== 'total') {
+    const idx = R.findIndex(r => r.mac === S.sel);
+    if (idx >= 0) {
+      nodeObj = R[idx];
+      title = `${nodeObj.n} (Узел 0${nodeObj.id})`;
+      col = getColor(nodeObj, idx);
+      arr = nodeHist[nodeObj.mac] || Array(HIST_LEN).fill(0);
+      curW = (nodeObj.on && nodeObj.alive) ? nodeObj.w : 0;
+      kwh = nodeObj.kwh || 0;
+      extra = `MAC: ${nodeObj.mac} · Сигнал: ${nodeObj.rssi} дБм · Аптайм: ${nodeObj.up}`;
+    }
+  }
+  const mx = Math.max(80, ...arr) * 1.18;
+  const avg = arr.reduce((a,b)=>a+b,0) / arr.length;
+  const pk = Math.max(...arr, curW);
+  const pts = arr.map((v,i)=>`${(i/(HIST_LEN-1))*600},${185-(v/mx)*175}`).join(' ');
+
+  $('#tm-detail').innerHTML = `
+    <div class="ph">
+      <div><h2>${esc(title)}</h2><p class="sub" style="margin:2px 0 0">${extra}</p></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="val" style="color:${col};font-size:24px">${f(curW)} Вт</span>
+        ${nodeObj ? `<button class="btn ${nodeObj.on?'sec':'ac'}" onclick="toggleNodeByMac('${nodeObj.mac}')">${nodeObj.on?'Отключить':'Включить'}</button>` : ''}
+      </div>
+    </div>
+    <div class="scope" style="height:215px">
+      <svg viewBox="0 0 600 185" preserveAspectRatio="none">
+        <polygon points="0,185 ${pts} 600,185" fill="${col}" fill-opacity="0.16"/>
+        <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.6" style="filter:drop-shadow(0 0 6px ${col})"/>
+      </svg>
+      <div class="scope-y"><span>${f(mx)} Вт</span><span>${f(mx/2)} Вт</span><span>0 Вт</span></div>
+    </div>
+    <div class="tm-kpis">
+      <div class="tk"><span>Сила тока (220В)</span><b style="color:${col}">${f(curW/220,2)} А</b></div>
+      <div class="tk"><span>Пик на графике</span><b>${f(pk)} Вт</b></div>
+      <div class="tk"><span>Средняя мощность</span><b>${f(avg)} Вт</b></div>
+      <div class="tk"><span>Накоплено</span><b>${f(kwh,3)} кВт·ч</b></div>
+    </div>`;
+}
+
+$('#tm-list').addEventListener('click', e => {
+  const it = e.target.closest('[data-sel]'); if (!it) return;
+  S.sel = it.dataset.sel; renderPerf();
+});
+
+window.toggleNodeByMac = async (mac) => {
+  const idx = R.findIndex(r => r.mac === mac); if (idx < 0) return;
+  R[idx].on = R[idx].on ? 0 : 1;
+  if (!isPreview) await fetch(`/api/node/toggle?idx=${idx}&on=${R[idx].on}`).catch(()=>{});
+  E.unshift([S.rtc.split(' ').pop(), R[idx].on?'i':'w', R[idx].n, `Узел ${R[idx].on?'включён':'отключён'} оператором.`]);
+  renderPerf();
+};
+
+// ================= 3. ИСТОРИЯ =================
+function renderHistory() {
+  const sel = $('#hist-flt');
+  sel.innerHTML = '<option value="all">Вся сеть (Все узлы)</option>' + R.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('');
+  sel.value = S.flt;
+  const v = Array(24).fill(0);
+  let barCol = '#ff7a29';
+  R.forEach((r, idx) => {
+    if (S.flt === 'all' || +S.flt === idx) {
+      if (+S.flt === idx) barCol = getColor(r, idx);
+      if (Array.isArray(r.hr)) r.hr.forEach((val, h) => v[h] += val);
+    }
+  });
+  const mx = Math.max(...v, 0.01), tot = v.reduce((a,b)=>a+b,0), pi = v.indexOf(Math.max(...v));
+  $('#hy').innerHTML = [mx, mx/2, 0].map(x=>`<span>${f(x,2)}</span>`).join('');
+  $('#hbars').innerHTML = v.map((x,i)=>`<div class="bar" style="height:${tot>0?x/mx*100:2}%;background:${i===pi&&tot>0?'#ff7a29':barCol};box-shadow:${i===pi&&tot>0?'0 0 8px #ff7a29':'none'}" title="${i}:00 — ${f(x,3)} кВт·ч"></div>`).join('');
+  $('#hxl').innerHTML = v.map((_,i)=>`<span>${i%3===0?i+':00':''}</span>`).join('');
+  $('#hstats').innerHTML = `
+    <div class="tk"><span>Всего за сутки</span><b>${f(tot,2)} кВт·ч</b></div>
+    <div class="tk"><span>Стоимость за сутки</span><b>≈ ${f(tot*S.tar,2)} руб.</b></div>
+    <div class="tk"><span>Пиковый час</span><b style="color:var(--ac)">${tot>0 ? pi+':00 ('+f(Math.max(...v),2)+' кВт·ч)' : '—'}</b></div>`;
+}
+$('#hist-flt').addEventListener('change', e => { S.flt = e.target.value; renderHistory(); });
+
+// ================= 4. УЗЛЫ, ЦВЕТА И ПЕЛЕНГОВАНИЕ =================
+function renderNodes() {
+  const gOpts = '<option value="-1">Без группы</option>' + G.map((g,k)=>`<option value="${k}">${esc(g)}</option>`).join('');
+  $('#nl').innerHTML = R.length ? `<div class="nrow hd"><span></span><span>Узел и MAC</span><span>Комната</span><span>Группа</span><span>Цвет линии</span><span style="text-align:right">Ватт</span><span style="text-align:right">Действия</span></div>` +
+    R.map((r,i)=>{
+      const col = getColor(r, i);
+      const sw = PALETTE.map(c=>`<span class="sw${c===col?' on':''}" style="background:${c};--c:${c}" data-col="${c}" data-mac="${r.mac}"></span>`).join('');
+      return `<div class="nrow">
+        <i class="dot ${r.on&&r.alive?'on':'off'}"></i>
+        <div class="mono" style="font-size:12px"><b>Узел 0${r.id}</b><small style="display:block;color:var(--mu);font-size:10.5px">${r.mac}</small></div>
+        <input value="${esc(r.n)}" data-i="${i}" maxlength="24">
+        <select data-i="${i}">${gOpts.replace(`value="${r.g}"`,`value="${r.g}" selected`)}</select>
+        <div class="swatches">${sw}</div>
+        <div class="mono" style="text-align:right;font-weight:700;color:${col}">${r.on&&r.alive?f(r.w)+' Вт':'—'}</div>
+        <div style="display:flex;gap:5px;justify-content:flex-end">
+          <button class="btn ${r.on?'sec':'ac'}" data-tog="${i}" style="padding:4px 8px;font-size:11.5px">${r.on?'Откл.':'Вкл.'}</button>
+          <button class="del-b" data-deln="${i}">✕</button>
+        </div>
+      </div>`;
+    }).join('') : `<p class="sub" style="text-align:center;padding:24px">Узлов пока нет. Нажмите «Пеленгование».</p>`;
+
+  $('#gl').innerHTML = G.length ? G.map((g,k)=>{
+    const m = R.filter(r=>r.g===k);
+    return `<div class="kv"><span><b>${esc(g)}</b> (${m.length} узл.)</span><div style="display:flex;gap:8px;align-items:center"><b>${f(m.filter(r=>r.on&&r.alive).reduce((s,r)=>s+r.w,0))} Вт</b><button class="del-b" data-delg="${k}">✕</button></div></div>`;
+  }).join('') : `<p class="sub">Групп пока нет.</p>`;
+}
+
+$('#nl').addEventListener('click', async e => {
+  const sw = e.target.closest('[data-col]');
+  if (sw) { setColor(sw.dataset.mac, sw.dataset.col); renderNodes(); return; }
+  const t = e.target.closest('[data-tog]');
+  if (t) { const i=+t.dataset.tog; R[i].on=R[i].on?0:1; if(!isPreview) await fetch(`/api/node/toggle?idx=${i}&on=${R[i].on}`).catch(()=>{}); renderNodes(); return; }
+  const d = e.target.closest('[data-deln]');
+  if (d) { const i=+d.dataset.deln; if(!confirm(`Удалить «${R[i].n}»?`))return; if(!isPreview) await fetch(`/api/node/del?idx=${i}`).catch(()=>{}); R.splice(i,1); renderNodes(); }
+});
+$('#nl').addEventListener('change', async e => {
+  const i=+e.target.dataset.i; if(isNaN(i)||!R[i]) return;
+  if(e.target.tagName==='INPUT') R[i].n=e.target.value.trim()||R[i].n; else R[i].g=+e.target.value;
+  if(!isPreview) await fetch(`/api/node/update?idx=${i}&name=${encodeURIComponent(R[i].n)}&grp=${R[i].g}`).catch(()=>{});
+  renderNodes();
+});
+$('#gf').addEventListener('submit', async e => {
+  e.preventDefault(); const v=$('#gn').value.trim(); if(!v||G.includes(v)) return;
+  if(!isPreview) await fetch(`/api/group/add?name=${encodeURIComponent(v)}`).catch(()=>{});
+  G.push(v); $('#gn').value=''; renderNodes();
+});
+$('#gl').addEventListener('click', async e => {
+  const b=e.target.closest('[data-delg]'); if(!b) return;
+  const k=+b.dataset.delg;
+  if(!isPreview) await fetch(`/api/group/del?idx=${k}`).catch(()=>{});
+  G.splice(k,1); R.forEach(r=>{if(r.g===k)r.g=-1; else if(r.g>k)r.g--;}); renderNodes();
+});
+
+// Пеленгование
+$('#pair-btn').addEventListener('click', async () => {
+  const box = $('#pair-box'); box.hidden = false;
+  box.innerHTML = `<b>📡 Сканирование эфира ESP-NOW (канал ${S.ch})...</b><div id="pair-res" style="margin-top:8px;font-size:13px;color:var(--mu)">Зажмите кнопку на корпусе узла на 1.5 сек до синего мигания...</div>`;
+  if (isPreview) {
+    setTimeout(() => {
+      const id = R.length + 1, mac = 'A4:CF:12:99:4D:0' + id;
+      $('#pair-res').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Найден узел <b class="mono">${mac}</b> (-44 дБм)</span><button class="btn ac" id="do-bind">Привязать</button></div>`;
+      $('#do-bind').onclick = () => {
+        R.push({id, n:'Новая комната '+id, g:-1, mac, on:1, alive:true, w:120, kwh:0, rssi:-44, up:'0 ч 0 мин', hr:Array(24).fill(0)});
+        nodeHist[mac] = Array(HIST_LEN).fill(120); visibleLayers[mac] = true;
+        E.unshift([S.rtc.split(' ').pop(),'i','Пеленг',`Подключён новый узел ${mac}`]);
+        box.hidden = true; renderNodes();
+      };
+    }, 1000);
+  } else {
+    await fetch('/api/pair/start').catch(()=>{});
+    const pt = setInterval(async () => {
+      try {
+        const d = await (await fetch('/api/pair/check')).json();
+        if (d.found) {
+          clearInterval(pt);
+          $('#pair-res').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Найден узел <b class="mono">${d.mac}</b> (${d.rssi} дБм)</span><button class="btn ac" id="do-bind">Привязать</button></div>`;
+          $('#do-bind').onclick = async () => { await fetch('/api/pair/confirm'); box.hidden = true; await tick(); renderNodes(); };
+        }
+      } catch(e) {}
+    }, 800);
+  }
+});
+
+// ================= 5. СОБЫТИЯ =================
+function renderEvents() {
+  $$('#ef button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.f===S.ef));
+  $('#el').innerHTML = E.filter(e=>S.ef==='all'||e[1]===S.ef).map(e=>`<div class="ev"><time>${e[0]}</time><span class="tg ${e[1]}">${esc(e[2])}</span><span>${esc(e[3])}</span></div>`).join('');
+}
+$('#ef').addEventListener('click', e => { if(e.target.dataset.f){ S.ef=e.target.dataset.f; renderEvents(); } });
+
+// ================= 6. НАСТОЯЩИЙ ГЕНЕРАТОР QR-КОДА (ISO/IEC 18004, Version 4-L, 33x33) =================
+function makeRealQR(str) {
+  const bytes = Array.from(new TextEncoder().encode(str));
+  if (bytes.length > 78) bytes.length = 78; // Лимит V4-L (78 байт)
+  // 1) Таблицы поля Галуа GF(256), полином 0x11D
+  const exp = new Uint8Array(512), log = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+
+  // 2) Кодируем данные в битовый поток (Mode Byte = 0100, Len = 8 бит, Data, Terminator, Pad)
+  const bits = [];
+  const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  pushBits(0b0100, 4);
+  pushBits(bytes.length, 8);
+  bytes.forEach(b => pushBits(b, 8));
+  pushBits(0, Math.min(4, 640 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b);
+  }
+  const padBytes = [0xEC, 0x11];
+  for (let i = 0; data.length < 80; i++) data.push(padBytes[i & 1]);
+
+  // 3) Код Рида-Соломона (20 байт коррекции для V4-L)
+  let gen = [1];
+  for (let i = 0; i < 20; i++) {
+    const ng = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++) { ng[j] ^= gen[j]; ng[j + 1] ^= mul(gen[j], exp[i]); }
+    gen = ng;
+  }
+  const ec = new Uint8Array(20);
+  for (const d of data) {
+    const factor = d ^ ec[0];
+    for (let i = 0; i < 19; i++) ec[i] = ec[i + 1] ^ mul(gen[i + 1], factor);
+    ec[19] = mul(gen[20], factor);
+  }
+  const allBytes = [...data, ...ec];
+  const bitStream = [];
+  allBytes.forEach(b => { for (let i = 7; i >= 0; i--) bitStream.push((b >> i) & 1); });
+
+  // 4) Разметка матрицы 33x33 (Version 4)
+  const N = 33;
+  const M = Array.from({length:N}, () => new Int8Array(N).fill(-1)); // -1 = свободно, 0 = белое, 1 = черное
+  const setF = (r, c, v) => { if (r >= 0 && r < N && c >= 0 && c < N) M[r][c] = v; };
+  const finder = (tr, tc) => {
+    for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+      const inBox = (r>=0&&r<=6&&c>=0&&c<=6);
+      const blk = inBox && (r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4));
+      setF(tr+r, tc+c, blk ? 1 : 0);
+    }
+  };
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  // Alignment pattern (26, 26)
+  for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+    setF(26 + r, 26 + c, (Math.abs(r)===2 || Math.abs(c)===2 || (r===0&&c===0)) ? 1 : 0);
+  }
+  // Timing patterns
+  for (let i = 8; i < N - 8; i++) { setF(6, i, i%2===0?1:0); setF(i, 6, i%2===0?1:0); }
+  // Format info: Level L + Mask 0 -> 0x77C4 (111011111000100)
+  const fmt = 0x77C4;
+  const f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  const f2 = [[32,8],[31,8],[30,8],[29,8],[28,8],[27,8],[26,8],[8,25],[8,26],[8,27],[8,28],[8,29],[8,30],[8,31],[8,32]];
+  for (let i = 0; i < 15; i++) {
+    const bit = (fmt >> (14 - i)) & 1;
+    setF(f1[i][0], f1[i][1], bit);
+    setF(f2[i][0], f2[i][1], bit);
+  }
+  setF(25, 8, 1); // Dark module
+
+  // 5) Зигзаг заполнения данных с Маской 0: (r + c) % 2 === 0
+  let bi = 0, up = true;
+  for (let col = N - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (let step = 0; step < N; step++) {
+      const r = up ? (N - 1 - step) : step;
+      for (let dc = 0; dc < 2; dc++) {
+        const c = col - dc;
+        if (M[r][c] === -1) {
+          const bit = bi < bitStream.length ? bitStream[bi++] : 0;
+          M[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+        }
+      }
+    }
+    up = !up;
+  }
+
+  let rects = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] === 1) rects += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  return `<svg viewBox="0 0 ${N} ${N}" width="100%" height="100%" fill="#000" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
+function updateQR() {
+  const s = $('#ssid').value.trim() || 'SmartEnergy_Hub', p = $('#pass').value;
+  $('#qr-svg').innerHTML = makeRealQR(`WIFI:S:${s};T:WPA;P:${p};;`);
+  $('#qr-lbl').textContent = s;
+}
+
+function renderSettings() {
+  $('#sv-kv').innerHTML = [
+    ['Домашний Wi-Fi', S.st_ssid ? `${S.st_ssid} (${S.st_ip})` : 'Автономный режим'],
+    ['Адрес панели', 'http://energo.local · http://192.168.4.1'],
+    ['Точное время RTC', S.rtc],
+    ['Карта памяти', S.sd_ok ? `${S.sd_used} / ${S.sd_tot} МБ (FAT32)` : 'Не вставлена']
+  ].map(a=>`<div class="kv"><span>${a[0]}</span><b>${a[1]}</b></div>`).join('');
+  $('#so').value = S.obj; $('#st').value = S.tar; $('#sh').value = S.thr; $('#sl').value = S.lim; $('#si').value = S.int;
+  $('#ssid').value = S.ssid; $('#pass').value = S.pass; $('#st-ssid').value = S.st_ssid;
+  updateQR();
+}
+$('#ssid').addEventListener('input', updateQR);
+$('#pass').addEventListener('input', updateQR);
+$('#save-cfg').addEventListener('click', async () => {
+  S.obj=$('#so').value||'Квартира'; S.tar=+$('#st').value||0.3; S.thr=+$('#sh').value||1800; S.lim=+$('#sl').value||720; S.int=+$('#si').value||2;
+  $('#obj-lbl').textContent = S.obj + ' · ESP32-S3';
+  if(!isPreview) await fetch(`/api/settings?obj=${encodeURIComponent(S.obj)}&tar=${S.tar}&thr=${S.thr}&ping=${S.int}&lim=${S.lim}`).catch(()=>{});
+  alert('Параметры сохранены!');
+});
+$('#save-wifi').addEventListener('click', async () => {
+  S.ssid=$('#ssid').value.trim()||'SmartEnergy_Hub'; S.pass=$('#pass').value; S.st_ssid=$('#st-ssid').value.trim();
+  if(!isPreview) await fetch(`/api/wifi?ssid=${encodeURIComponent(S.ssid)}&pass=${encodeURIComponent(S.pass)}&st_s=${encodeURIComponent(S.st_ssid)}&st_p=${encodeURIComponent($('#st-pass').value)}`).catch(()=>{});
+  alert('Настройки Wi-Fi применены! QR-код обновлён.');
+});
+$('#sync-rtc').addEventListener('click', async () => {
+  const d = new Date();
+  if(!isPreview) await fetch(`/api/rtc/sync?y=${d.getFullYear()}&m=${d.getMonth()+1}&d=${d.getDate()}&h=${d.getHours()}&i=${d.getMinutes()}&s=${d.getSeconds()}`).catch(()=>{});
+  alert('Время синхронизировано с модулем RTC DS3231!');
+});
+$('#dl-csv').addEventListener('click', () => { if(!isPreview) location.href='/api/csv'; else alert('В боевом режиме здесь скачивается /energy_log.csv с MicroSD!'); });
+$('#reset-all').addEventListener('click', async () => { if(confirm('Очистить базу узлов?')){ if(!isPreview) await fetch('/api/reset'); R=[]; G=[]; show(); } });
+
+// ================= НАВИГАЦИЯ И ТЕМА =================
+const TITLES = {summary:'Сводка телеметрии',perf:'Мониторинг узлов',history:'История расхода',nodes:'Узлы и Пеленгование',events:'Журнал событий',settings:'Сервер и Сеть'};
+const FNS = {summary:renderSummary,perf:renderPerf,history:renderHistory,nodes:renderNodes,events:renderEvents,settings:renderSettings};
+
+function show() {
+  if (!TITLES[S.view]) S.view = 'summary';
+  $$('.view').forEach(v => v.hidden = (v.id !== 'v-' + S.view));
+  $$('nav a').forEach(a => a.dataset.v === S.view ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  $('#ttl').textContent = TITLES[S.view];
+  FNS[S.view]();
+}
+$$('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); location.hash = a.dataset.v; S.view = a.dataset.v; show(); scrollTo(0,0); }));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TITLES[h]) { S.view = h; show(); } });
+
+$('#th').addEventListener('click', () => {
+  const isL = document.documentElement.dataset.theme === 'light';
+  document.documentElement.dataset.theme = isL ? 'dark' : 'light';
+  $('#thi').setAttribute('href', isL ? '#sun' : '#moon');
+});
+
+// ================= ЦИКЛ ОПРОСА =================
+async function tick() {
+  if (isPreview) {
+    // Плавная живая имитация нагрузки для предпросмотра HTML на ПК
+    R.forEach((r, i) => {
+      if (!r.on) { r.w = 0; return; }
+      const base = [680, 240, 45, 130][i % 4];
+      const wave = Math.sin(Date.now()/2800 + i*2) * (base * 0.22) + (Math.random() - 0.5) * (base * 0.08);
+      r.w = Math.max(0, Math.round(base + wave));
+      r.kwh += (r.w / 1000) * (1.5 / 3600);
+    });
+    S.temp = 35.8 + Math.sin(Date.now()/5000) * 1.4;
+  } else {
+    try {
+      const res = await fetch('/api/status', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        R = d.nodes || []; G = d.groups || [];
+        S.obj=d.obj; S.tar=d.tar; S.int=d.ping; S.thr=d.thr; S.lim=d.lim; S.ssid=d.ssid; S.pass=d.pass;
+        S.st_ssid=d.st_s; S.st_ip=d.st_ip; S.ch=d.ch; S.temp=d.temp; S.up=d.up; S.sd_ok=d.sd_ok; S.sd_used=d.sd_used; S.sd_tot=d.sd_tot;
+        $('#obj-lbl').textContent = S.obj + ' · ESP32-S3';
+      }
+    } catch(e) {}
+  }
+
+  // Обновляем буферы графиков
+  totHist.push(totalW()); totHist.shift();
+  tempHist.push(S.temp); tempHist.shift();
+  R.forEach(r => {
+    if (!nodeHist[r.mac]) nodeHist[r.mac] = Array(HIST_LEN).fill(0);
+    nodeHist[r.mac].push(r.on && r.alive ? r.w : 0);
+    nodeHist[r.mac].shift();
+  });
+
+  $('#f-up').textContent = S.up; $('#f-ch').textContent = 'CH ' + S.ch;
+  $('#f-t').textContent = f(S.temp,1) + ' °C'; $('#f-sd').textContent = S.sd_ok ? S.sd_used + ' МБ' : 'NVS';
+
+  if (S.view === 'summary') renderSummary();
+  if (S.view === 'perf') renderPerf();
+  if (S.view === 'nodes' && !['INPUT','SELECT'].includes(document.activeElement.tagName)) renderNodes();
+}
+
+setInterval(tick, 1500);
+show();
+</script>
+</body>
+</html>
